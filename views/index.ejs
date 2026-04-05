@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Exam System - Login</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <i class="fa-solid fa-graduation-cap"></i> EvalSys
+        </a>
+        <div class="nav-links">
+            <a href="/" style="margin-right: 1rem;">Login</a>
+        </div>
+    </nav>
+
+    <div class="container fade-in">
+        <% if (error) { %>
+            <div class="alert alert-danger">
+                <%= error %>
+            </div>
+            <% } %>
+                <% if (success) { %>
+                    <div class="alert alert-success">
+                        <%= success %>
+                    </div>
+                    <% } %>
+
+                        <!-- Login Form -->
+                        <div class="auth-container card" id="login-section">
+                            <div class="auth-header">
+                                <h2>Welcome Back</h2>
+                                <p>Login to your account to continue</p>
+                            </div>
+
+                            <form action="/login" method="POST">
+                                <div class="form-group">
+                                    <label class="form-label">Username</label>
+                                    <input type="text" name="username" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Password</label>
+                                    <input type="password" name="password" class="form-control" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100"
+                                    style="margin-top: 2rem;">Login</button>
+                                <div style="text-align: center; margin-top: 1.5rem; color: var(--text-muted);">
+                                    Don't have an account? <a href="#" onclick="toggleAuth()"
+                                        style="color: var(--primary); font-weight: 500; text-decoration: none;">Register
+                                        here</a>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Register Form -->
+                        <div class="auth-container card" id="register-section" style="display: none;">
+                            <div class="auth-header">
+                                <h2>Create Account</h2>
+                                <p>Join the Online Examination System</p>
+                            </div>
+
+                            <form action="/register" method="POST">
+                                <div class="form-group">
+                                    <label class="form-label">Username</label>
+                                    <input type="text" name="username" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Password</label>
+                                    <input type="password" name="password" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Select Role</label>
+                                    <select name="role" class="form-control" required>
+                                        <option value="" disabled selected>Select your role...</option>
+                                        <option value="Student">Student</option>
+                                        <option value="Teacher">Teacher</option>
+                                        <option value="Admin">Admin</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100"
+                                    style="margin-top: 2rem;">Register</button>
+                                <div style="text-align: center; margin-top: 1.5rem; color: var(--text-muted);">
+                                    Already have an account? <a href="#" onclick="toggleAuth()"
+                                        style="color: var(--primary); font-weight: 500; text-decoration: none;">Login
+                                        here</a>
+                                </div>
+                            </form>
+                        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Online Examination and Evaluation System. All rights reserved.</p>
+    </footer>
+
+    <script>
+        function toggleAuth() {
+            const loginSection = document.getElementById('login-section');
+            const registerSection = document.getElementById('register-section');
+            if (loginSection.style.display === 'none') {
+                loginSection.style.display = 'block';
+                registerSection.style.display = 'none';
+            } else {
+                loginSection.style.display = 'none';
+                registerSection.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+
+</html>

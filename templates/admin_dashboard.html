@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Control Panel | EvalFlow{% endblock %}
+
+{% block content %}
+<div class="dashboard-header fade-in">
+    <div style="display: flex; align-items: center; gap: 1.5rem;">
+        <div style="width: 72px; height: 72px; background: var(--primary); color: white; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: var(--shadow-md);">
+            <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div>
+            <h1 style="font-size: 2.5rem; background: linear-gradient(135deg, var(--text-main), var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Admin Dashboard</h1>
+            <p style="color: var(--text-muted); font-weight: 500;">System-wide management and oversight.</p>
+        </div>
+    </div>
+</div>
+
+<div class="stats-grid fade-in">
+    <div class="card stat-card">
+        <div class="stat-icon">
+            <i class="fa-solid fa-user-graduate"></i>
+        </div>
+        <div class="stat-value">{{ total_students }}</div>
+        <div class="stat-label">Total Students</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-icon" style="background: hsl(150, 70%, 92%); color: var(--success);">
+            <i class="fa-solid fa-chalkboard-user"></i>
+        </div>
+        <div class="stat-value">{{ total_teachers }}</div>
+        <div class="stat-label">Total Teachers</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-icon" style="background: hsl(40, 95%, 92%); color: var(--warning);">
+            <i class="fa-solid fa-book-bookmark"></i>
+        </div>
+        <div class="stat-value">{{ total_subjects }}</div>
+        <div class="stat-label">Active Subjects</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2.5rem;" class="fade-in">
+    <!-- User Management Section -->
+    <div class="card" style="padding: 0; overflow: hidden;">
+        <div style="padding: 2rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 1.25rem;"><i class="fa-solid fa-user-clock" style="margin-right: 0.75rem; color: var(--primary);"></i> Pending Registrations</h3>
+            <span class="badge {% if pending_users %}badge-warning{% else %}badge-success{% endif %}">
+                {{ pending_users|length }} Requests
+            </span>
+        </div>
+        
+        {% if pending_users %}
+        <div class="table-container" style="box-shadow: none; border-radius: 0; border: none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>User Identity</th>
+                        <th>Requested Role</th>
+                        <th>Registration Date</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p_user in pending_users %}
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 1rem;">
+                                <div style="width: 40px; height: 40px; background: #f3f4f6; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #6b7280;">
+                                    {{ p_user.username[0]|upper }}
+                                </div>
+                                <span style="font-weight: 700;">{{ p_user.username }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge {% if p_user.role == 'Teacher' %}badge-warning{% else %}badge-info{% endif %}">
+                                <i class="fa-solid {% if p_user.role == 'Teacher' %}fa-apple-whole{% else %}fa-pen-clip{% endif %}" style="margin-right: 4px;"></i> {{ p_user.role }}
+                            </span>
+                        </td>
+                        <td style="color: var(--text-muted); font-size: 0.9rem;">
+                            {{ p_user.registered_on.strftime('%b %d, %Y') }}
+                        </td>
+                        <td style="text-align: right;">
+                            <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+                                <form action="{{ url_for('approve_user', user_id=p_user.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.8rem; background: var(--success); box-shadow: none;">
+                                        <i class="fa-solid fa-check"></i> Approve
+                                    </button>
+                                </form>
+                                <form action="{{ url_for('delete_user', user_id=p_user.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.8rem; box-shadow: none;">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 4rem 2rem;">
+            <div style="font-size: 3rem; color: #e5e7eb; margin-bottom: 1rem;"><i class="fa-solid fa-face-smile"></i></div>
+            <p style="color: var(--text-muted); font-weight: 500;">All registrations have been processed!</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Subject Section -->
+    <div class="card" style="display: flex; flex-direction: column;">
+        <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem;"><i class="fa-solid fa-tags" style="margin-right: 0.75rem; color: var(--primary);"></i> Subjects</h3>
+        
+        <form action="{{ url_for('create_subject') }}" method="POST" style="margin-bottom: 2rem;">
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <input type="text" name="subject_name" class="form-control" placeholder="Physics, Math, etc." required style="border-width: 1px;">
+            </div>
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="fa-solid fa-plus-circle"></i> Add New Subject
+            </button>
+        </form>
+
+        <div style="flex: 1; overflow-y: auto; max-height: 400px; padding-right: 0.5rem;">
+            {% for subject in subjects %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: #fff; border: 1px solid var(--border-color); border-radius: var(--radius-md); margin-bottom: 0.75rem; transition: var(--transition-fast);">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div style="width: 8px; height: 8px; background: var(--primary); border-radius: 50%;"></div>
+                    <span style="font-weight: 700;">{{ subject.name }}</span>
+                </div>
+                <form action="{{ url_for('delete_subject', subject_id=subject.id) }}" method="POST" onsubmit="return confirm('Delete this subject and all associated exams?');">
+                    <button type="submit" class="btn-icon" style="background: none; border: none; color: var(--danger); cursor: pointer; padding: 4px; transition: 0.2s; opacity: 0.6;">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
+            
+            {% if not subjects %}
+            <div style="text-align: center; padding: 2rem; border: 2px dashed var(--border-color); border-radius: var(--radius-md);">
+                <p style="color: var(--text-muted); font-size: 0.9rem;">No subjects defined yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+    .btn-icon:hover {
+        opacity: 1 !important;
+        transform: scale(1.2);
+    }
+    
+    ::-webkit-scrollbar {
+        width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: #e5e7eb;
+        border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: #d1d5db;
+    }
+</style>
+{% endblock %}

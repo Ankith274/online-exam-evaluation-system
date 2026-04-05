@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <i class="fa-solid fa-graduation-cap"></i> EvalSys
+        </a>
+        <div class="nav-links">
+            <span style="font-weight: 600; margin-right: 15px; color: var(--text-muted);"><i
+                    class="fa-regular fa-user"></i>
+                <%= username %> (Teacher)
+            </span>
+            <a href="/logout" class="btn btn-outline" style="padding: 0.4rem 1rem;">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container fade-in">
+        <% if (error) { %>
+            <div class="alert alert-danger">
+                <%= error %>
+            </div>
+            <% } %>
+                <% if (success) { %>
+                    <div class="alert alert-success">
+                        <%= success %>
+                    </div>
+                    <% } %>
+
+                        <div class="dashboard-header">
+                            <div>
+                                <h1 style="font-size: 2rem; color: var(--text-light);">Teacher Dashboard</h1>
+                                <p style="color: var(--text-muted);">Create and manage your exams and questions.</p>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-grid">
+                            <!-- Exam List -->
+                            <div class="card" style="grid-column: span 2;">
+                                <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem;">Your Exams</h3>
+                                <% if (exams.length> 0) { %>
+                                    <div class="table-container" style="margin-top: 0;">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Title</th>
+                                                    <th>Subject</th>
+                                                    <th>Duration</th>
+                                                    <th>Total Marks</th>
+                                                    <th>Created On</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <% exams.forEach(function(e) { %>
+                                                    <tr>
+                                                        <td style="font-weight: 500;">
+                                                            <%= e.title %>
+                                                        </td>
+                                                        <td>
+                                                            <%= e.subject_name %>
+                                                        </td>
+                                                        <td>
+                                                            <%= e.duration %> mins
+                                                        </td>
+                                                        <td>
+                                                            <%= e.total_marks || 0 %>
+                                                        </td>
+                                                        <td>
+                                                            <%= new Date(e.created_on).toLocaleDateString() %>
+                                                        </td>
+                                                        <td>
+                                                            <div class="action-links">
+                                                                <a href="/teacher/manage_questions/<%= e.id %>"
+                                                                    class="action-btn"
+                                                                    style="background: var(--primary); color: white;">Manage</a>
+                                                                <a href="/teacher/results/<%= e.id %>"
+                                                                    class="action-btn"
+                                                                    style="background: #10B981; color: white;">Results</a>
+                                                                <form action="/teacher/exam/delete/<%= e.id %>"
+                                                                    method="POST" style="display:inline;">
+                                                                    <button type="submit" class="action-btn"
+                                                                        style="background: var(--danger); color: white;"><i
+                                                                            class="fa-solid fa-trash"></i></button>
+                                                                </form>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                    <% }); %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <% } else { %>
+                                        <p style="color: var(--text-muted); text-align: center; padding: 2rem 0;">You
+                                            haven't created any exams yet.</p>
+                                        <% } %>
+                            </div>
+
+                            <!-- Create Exam -->
+                            <div class="card">
+                                <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem;">Create New Exam</h3>
+                                <form action="/teacher/exam" method="POST">
+                                    <div class="form-group">
+                                        <label class="form-label">Exam Title</label>
+                                        <input type="text" name="title" class="form-control"
+                                            placeholder="e.g. Midterm Physics" required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">Subject</label>
+                                        <select name="subject_id" class="form-control" required>
+                                            <option value="" disabled selected>Select Subject...</option>
+                                            <% subjects.forEach(function(s) { %>
+                                                <option value="<%= s.id %>">
+                                                    <%= s.name %>
+                                                </option>
+                                                <% }); %>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">Duration (Minutes)</label>
+                                        <input type="number" name="duration" class="form-control" min="5" value="60"
+                                            required>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary w-100">Create Exam</button>
+                                </form>
+                            </div>
+                        </div>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard | EvalFlow{% endblock %}
+
+{% block content %}
+<div class="dashboard-header fade-in">
+    <div style="display: flex; align-items: center; gap: 1.5rem;">
+        <div style="width: 72px; height: 72px; background: var(--primary); color: white; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: var(--shadow-md);">
+            <i class="fa-solid fa-user-graduate"></i>
+        </div>
+        <div>
+            <h1 style="font-size: 2.5rem; background: linear-gradient(135deg, var(--text-main), var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">My Learning Dashboard</h1>
+            <p style="color: var(--text-muted); font-weight: 500;">Review your progress and challenge yourself with available exams.</p>
+        </div>
+    </div>
+</div>
+
+<div class="stats-grid fade-in">
+    <div class="card stat-card">
+        <div class="stat-icon">
+            <i class="fa-solid fa-award"></i>
+        </div>
+        <div class="stat-value">{{ results|length }}</div>
+        <div class="stat-label">Exams Completed</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-icon" style="background: hsl(150, 70%, 92%); color: var(--success);">
+            <i class="fa-solid fa-bullseye"></i>
+        </div>
+        <div class="stat-value">
+            {% set total_p = 0 %}
+            {% if results %}
+                {% for r in results %}
+                    {% set total_p = total_p + (r.score / r.total_marks * 100 if r.total_marks > 0 else 0) %}
+                {% endfor %}
+                {{ (total_p / results|length)|round(1) }}%
+            {% else %}
+                0%
+            {% endif %}
+        </div>
+        <div class="stat-label">Average Score</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-icon" style="background: hsl(200, 85%, 92%); color: var(--info);">
+            <i class="fa-solid fa-hourglass-half"></i>
+        </div>
+        <div class="stat-value">{{ available_exams|length }}</div>
+        <div class="stat-label">Pending Exams</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr; gap: 2.5rem;" class="fade-in">
+    <!-- Available Exams Section -->
+    <div class="card" style="background: hsla(var(--primary-h), 20%, 98%, 0.5);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h3 style="font-size: 1.5rem;"><i class="fa-solid fa-fire" style="color: #f97316; margin-right: 0.75rem;"></i> Active Challenges</h3>
+            <span class="badge badge-warning" style="padding: 0.5rem 1rem;">{{ available_exams|length }} Available Now</span>
+        </div>
+
+        {% if available_exams %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2rem;">
+            {% for exam in available_exams %}
+            <div class="card" style="padding: 1.5rem; background: #fff; border: 1px solid var(--border-color); transform: none; transition: var(--transition-smooth);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                    <span class="badge" style="background: var(--primary-light); color: var(--primary);">{{ exam.subject.name }}</span>
+                    <span style="font-weight: 700; color: var(--text-muted); font-size: 0.85rem;"><i class="fa-regular fa-clock"></i> {{ exam.duration }}m</span>
+                </div>
+                <h4 style="font-size: 1.25rem; margin-bottom: 1rem; font-weight: 800; color: var(--text-main);">{{ exam.title }}</h4>
+                
+                <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; padding: 1rem; background: #f9fafb; border-radius: var(--radius-md);">
+                    <div style="flex: 1; text-align: center; border-right: 1px solid #e5e7eb;">
+                        <div style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Points</div>
+                        <div style="font-weight: 800; color: var(--primary);">{{ exam.total_marks }}</div>
+                    </div>
+                    <div style="flex: 1; text-align: center;">
+                        <div style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Items</div>
+                        <div style="font-weight: 800; color: var(--primary);">{{ exam.questions|length }}</div>
+                    </div>
+                </div>
+                
+                <a href="{{ url_for('take_exam', exam_id=exam.id) }}" class="btn btn-primary w-100" style="padding: 0.85rem;">
+                    Launch Exam <i class="fa-solid fa-rocket" style="margin-left: 0.5rem; font-size: 0.9em;"></i>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 5rem 2rem; background: #fff; border-radius: var(--radius-lg); border: 2px dashed var(--border-color);">
+            <div style="font-size: 4rem; color: var(--success); margin-bottom: 1.5rem;"><i class="fa-solid fa-circle-check"></i></div>
+            <h3 style="margin-bottom: 0.5rem;">All Caught Up!</h3>
+            <p style="color: var(--text-muted); font-weight: 500;">You've completed all currently available examinations. check back later for new assignments.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Results Section -->
+    <div class="card" style="padding: 0; overflow: hidden;">
+        <div style="padding: 2rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 1.25rem;"><i class="fa-solid fa-square-poll-vertical" style="margin-right: 0.75rem; color: var(--success);"></i> Performance History</h3>
+            <div style="display: flex; gap: 0.5rem;">
+                <span class="badge badge-success">Completed: {{ results|length }}</span>
+            </div>
+        </div>
+        
+        {% if results %}
+        <div class="table-container" style="box-shadow: none; border-radius: 0; border: none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Examination</th>
+                        <th>Subject Area</th>
+                        <th>Score Detail</th>
+                        <th>Grade Status</th>
+                        <th>Submission Date</th>
+                        <th>Report</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for result in results %}
+                    {% set percentage = (result.score / result.total_marks * 100) if result.total_marks > 0 else 0 %}
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700; color: var(--text-main);">{{ result.exam.title }}</div>
+                        </td>
+                        <td>
+                            <span class="badge" style="background: #f3f4f6; color: #4b5563; font-weight: 600;">{{ result.exam.subject.name }}</span>
+                        </td>
+                        <td>
+                            <div style="font-weight: 800; color: var(--primary);">{{ result.score }} <span style="font-weight: 500; color: var(--text-muted); font-size: 0.8rem;">/ {{ result.total_marks }}</span></div>
+                        </td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <div style="flex: 1; min-width: 60px; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden;">
+                                    <div style="width: {{ percentage }}%; height: 100%; background: {% if percentage >= 80 %}var(--success){% elif percentage >= 50 %}var(--warning){% else %}var(--danger){% endif %}; transition: width 1s ease-out;"></div>
+                                </div>
+                                <span class="badge {% if percentage >= 80 %}badge-success{% elif percentage >= 50 %}badge-warning{% else %}badge-danger{% endif %}" style="min-width: 60px; text-align: center;">
+                                    {{ "%.1f"|format(percentage) }}%
+                                </span>
+                            </div>
+                        </td>
+                        <td style="color: var(--text-muted); font-size: 0.9rem;">
+                            {{ result.completed_at.strftime('%b %d, %Y • %H:%M') }}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('view_report', result_id=result.id) }}" class="btn btn-outline" style="padding:0.4rem 0.9rem;font-size:0.8rem;">
+                                <i class="fa-solid fa-magnifying-glass-chart"></i> Review
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 4rem 2rem;">
+            <p style="color: var(--text-muted); font-weight: 500;">No examination records found. Your future achievements will appear here.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

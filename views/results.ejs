@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Results</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="/" class="navbar-brand"><i class="fa-solid fa-graduation-cap"></i> EvalSys</a>
+        <div class="nav-links">
+            <a href="/teacher" class="btn btn-outline" style="padding: 0.4rem 1rem;">Back to Dashboard</a>
+        </div>
+    </nav>
+
+    <div class="container fade-in">
+        <div class="dashboard-header" style="margin-bottom: 1rem;">
+            <div>
+                <h1 style="font-size: 2rem; color: var(--text-light); margin-top: 0.5rem;">Results: <%= exam.title %> (
+                        <%= exam.subject_name %>)</h1>
+                <p style="color: var(--text-muted);">Total Marks: <%= exam.total_marks || 0 %> | Total Questions: <%=
+                            exam.qCount %>
+                </p>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card" style="grid-column: span 2;">
+                <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem;"><i class="fa-solid fa-users"
+                        style="color: var(--primary); margin-right: 0.5rem;"></i> Student Performances</h3>
+
+                <% if (results && results.length> 0) { %>
+                    <div class="table-container" style="margin-top: 0;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student Username</th>
+                                    <th>Score</th>
+                                    <th>Percentage</th>
+                                    <th>Submission Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% results.forEach(function(r) { const perc=r.total_marks> 0 ? (r.score / r.total_marks)
+                                    * 100 : 0;
+                                    let badgeClass = perc >= 80 ? 'badge-success' : (perc >= 50 ? 'badge-info' :
+                                    'badge-danger');
+                                    %>
+                                    <tr>
+                                        <td style="font-weight: 500;">
+                                            <%= r.student_username %>
+                                        </td>
+                                        <td style="font-weight: 600; color: var(--primary);">
+                                            <%= r.score %> / <%= r.total_marks %>
+                                        </td>
+                                        <td><span class="badge <%= badgeClass %>">
+                                                <%= perc.toFixed(1) %>%
+                                            </span></td>
+                                        <td>
+                                            <%= new Date(r.completed_at).toLocaleString() %>
+                                        </td>
+                                    </tr>
+                                    <% }); %>
+                            </tbody>
+                        </table>
+                    </div>
+                    <% } else { %>
+                        <div
+                            style="text-align: center; padding: 3rem 0; color: var(--text-muted); background: #F9FAFB; border-radius: 8px; border: 1px dashed var(--border-light);">
+                            <i class="fa-solid fa-users-slash"
+                                style="font-size: 3rem; margin-bottom: 1rem; color: var(--border-light);"></i>
+                            <p>No students have taken this exam yet.</p>
+                        </div>
+                        <% } %>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Premium Online Examination and Evaluation System">
+    <title>{% block title %}EvalFlow | Modern Examination Systems{% endblock %}</title>
+    
+    <!-- Fonts & Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar fade-in">
+        <a href="{{ url_for('index') }}" class="navbar-brand">
+            <i class="fa-solid fa-bolt-lightning"></i>
+            <span>EvalFlow</span>
+        </a>
+        
+        <div class="nav-links">
+            {% if current_user.is_authenticated %}
+                <div class="user-pill" style="display: flex; align-items: center; background: var(--primary-light); padding: 0.25rem 1rem; border-radius: 999px; margin-right: 1rem;">
+                    <span style="font-weight: 700; color: var(--primary); font-size: 0.9rem;">
+                        <i class="fa-solid fa-circle-user"></i> {{ current_user.username }} 
+                        <span style="opacity: 0.6; font-weight: 500; font-size: 0.75rem; text-transform: uppercase; margin-left: 0.5rem; background: var(--primary); color: white; padding: 2px 8px; border-radius: 4px;">{{ current_user.role }}</span>
+                    </span>
+                </div>
+                
+                {% if current_user.role == 'Admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+                {% elif current_user.role == 'Teacher' %}
+                    <a href="{{ url_for('teacher_dashboard') }}"><i class="fa-solid fa-chalkboard-user"></i> Dashboard</a>
+                {% elif current_user.role == 'Student' %}
+                    <a href="{{ url_for('student_dashboard') }}"><i class="fa-solid fa-graduation-cap"></i> Dashboard</a>
+                {% endif %}
+                
+                <a href="{{ url_for('logout') }}" class="btn btn-outline" style="padding: 0.5rem 1.25rem; font-size: 0.85rem;">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+                </a>
+            {% else %}
+                <a href="{{ url_for('login') }}">Login</a>
+                <a href="{{ url_for('register') }}" class="btn btn-primary" style="padding: 0.5rem 1.5rem;">
+                    Get Started <i class="fa-solid fa-chevron-right" style="font-size: 0.8em;"></i>
+                </a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <div class="container fade-in">
+        <div id="flash-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {% if category == 'success' %}
+                                <i class="fa-solid fa-circle-check"></i>
+                            {% elif category == 'danger' %}
+                                <i class="fa-solid fa-circle-exclamation"></i>
+                            {% elif category == 'warning' %}
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                            {% else %}
+                                <i class="fa-solid fa-circle-info"></i>
+                            {% endif %}
+                            <span>{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer class="fade-in">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <div style="font-weight: 800; color: var(--primary); font-size: 1.25rem; margin-bottom: 1rem;">
+                <i class="fa-solid fa-bolt-lightning"></i> EvalFlow
+            </div>
+            <p style="margin-bottom: 2rem; max-width: 400px; margin-left: auto; margin-right: auto; opacity: 0.8;">
+                The next generation of online examination and evaluation. Secure, efficient, and user-friendly.
+            </p>
+            <div style="display: flex; justify-content: center; gap: 2rem; margin-bottom: 2rem;">
+                <a href="#" style="color: var(--text-muted); text-decoration: none;"><i class="fa-brands fa-twitter"></i></a>
+                <a href="#" style="color: var(--text-muted); text-decoration: none;"><i class="fa-brands fa-linkedin"></i></a>
+                <a href="#" style="color: var(--text-muted); text-decoration: none;"><i class="fa-brands fa-github"></i></a>
+            </div>
+            <p>&copy; 2026 EvalFlow Systems. All rights reserved.</p>
+        </div>
+    </footer>
+    
+    <script>
+        // Auto-dismiss alerts with a smooth transition
+        document.addEventListener('DOMContentLoaded', () => {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                setTimeout(() => {
+                    alert.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+                    alert.style.opacity = '0';
+                    alert.style.transform = 'translateY(-20px) scale(0.95)';
+                    setTimeout(() => alert.remove(), 600);
+                }, 5000);
+            });
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

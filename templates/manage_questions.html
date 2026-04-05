@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Questions | EvalFlow{% endblock %}
+
+{% block content %}
+<div class="dashboard-header fade-in">
+    <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+        <div style="display: flex; align-items: center; gap: 1.5rem;">
+            <a href="{{ url_for('teacher_dashboard') }}" class="btn btn-secondary" style="width: 48px; height: 48px; border-radius: 12px; padding: 0; display: flex; align-items: center; justify-content: center;">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div>
+                <h1 style="font-size: 2.2rem; background: linear-gradient(135deg, var(--text-main), var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">{{ exam.title }}</h1>
+                <p style="color: var(--text-muted); font-weight: 500;">
+                    <span class="badge badge-info">{{ exam.subject.name }}</span> • {{ exam.duration }} mins • {{ exam.total_marks }} Points
+                </p>
+            </div>
+        </div>
+        <div class="card" style="padding: 1rem 2rem; border-radius: var(--radius-md); text-align: center; background: var(--primary-light); border-color: var(--primary);">
+            <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--primary); letter-spacing: 0.05em;">Total Items</div>
+            <div style="font-size: 1.5rem; font-weight: 800; color: var(--primary);">{{ exam.questions|length }}</div>
+        </div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2.5rem;" class="fade-in">
+    <!-- Question Inventory -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <h3 style="font-size: 1.25rem; display: flex; align-items: center; gap: 0.75rem;">
+            <i class="fa-solid fa-layer-group" style="color: var(--primary);"></i> Question Inventory
+        </h3>
+        
+        {% if exam.questions %}
+        {% for q in exam.questions %}
+        <div class="card" style="padding: 2rem; position: relative; overflow: hidden; transition: var(--transition-smooth);">
+            <div style="position: absolute; top: 0; left: 0; width: 6px; height: 100%; background: {% if q.type == 'MCQ' %}var(--primary){% else %}var(--warning){% endif %};"></div>
+            
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <span class="badge" style="background: #f3f4f6; color: #4b5563; font-weight: 800;">Q.{{ loop.index }}</span>
+                    <span class="badge {% if q.type == 'MCQ' %}badge-info{% else %}badge-warning{% endif %}">{{ q.type }}</span>
+                    <span style="font-weight: 700; color: var(--text-muted); font-size: 0.9rem;">
+                        <i class="fa-solid fa-star" style="color: var(--warning);"></i> {{ q.marks }} Points
+                    </span>
+                </div>
+                <form action="{{ url_for('delete_question', question_id=q.id) }}" method="POST" onsubmit="return confirm('Delete this question?');">
+                    <button type="submit" class="btn-delete" style="background: none; border: none; color: var(--danger); cursor: pointer; font-size: 1rem; opacity: 0.5; transition: 0.2s;">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </form>
+            </div>
+
+            <h4 style="font-size: 1.25rem; color: var(--text-main); margin-bottom: 2rem; line-height: 1.4;">{{ q.content }}</h4>
+
+            {% if q.type == 'MCQ' %}
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                {% for key, val in q.parsed_options.items() %}
+                <div style="padding: 1rem 1.25rem; border-radius: var(--radius-md); border: 2px solid {% if key == q.correct_answer %}var(--success){% else %}#f3f4f6{% endif %}; background: {% if key == q.correct_answer %}hsl(150, 70%, 98%){% else %}#fff{% endif %}; position: relative;">
+                    <span style="font-weight: 800; color: {% if key == q.correct_answer %}var(--success){% else %}var(--text-muted){% endif %}; margin-right: 0.75rem;">{{ key }}</span>
+                    <span style="font-weight: 600; color: var(--text-main);">{{ val }}</span>
+                    {% if key == q.correct_answer %}
+                    <i class="fa-solid fa-circle-check" style="position: absolute; right: 1rem; top: 1.1rem; color: var(--success);"></i>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% elif q.type == 'TF' %}
+            <div style="display: flex; gap: 1rem;">
+                <div style="flex: 1; padding: 1rem; border-radius: var(--radius-md); border: 2px solid {% if q.correct_answer == 'True' %}var(--success){% else %}#f3f4f6{% endif %}; background: {% if q.correct_answer == 'True' %}hsl(150, 70%, 98%){% else %}#fff{% endif %}; text-align: center; font-weight: 700;">
+                    True {% if q.correct_answer == 'True' %}<i class="fa-solid fa-check"></i>{% endif %}
+                </div>
+                <div style="flex: 1; padding: 1rem; border-radius: var(--radius-md); border: 2px solid {% if q.correct_answer == 'False' %}var(--success){% else %}#f3f4f6{% endif %}; background: {% if q.correct_answer == 'False' %}hsl(150, 70%, 98%){% else %}#fff{% endif %}; text-align: center; font-weight: 700;">
+                    False {% if q.correct_answer == 'False' %}<i class="fa-solid fa-check"></i>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% else %}
+        <div style="text-align: center; padding: 5rem 2rem; background: white; border-radius: var(--radius-lg); border: 2px dashed var(--border-color);">
+            <div style="font-size: 4rem; color: #e5e7eb; margin-bottom: 1.5rem;"><i class="fa-solid fa-box-open"></i></div>
+            <h3>No Questions Yet</h3>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">Start building your exam by adding questions from the panel on the right.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Creator Panel -->
+    <div style="position: sticky; top: 6rem;">
+        <div class="card">
+            <h3 style="font-size: 1.25rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem;">
+                <i class="fa-solid fa-plus-circle" style="color: var(--primary);"></i> Question Creator
+            </h3>
+
+            <form action="{{ url_for('add_question', exam_id=exam.id) }}" method="POST">
+                <div class="form-group">
+                    <label class="form-label">Type of Question</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; background: #f3f4f6; padding: 4px; border-radius: 12px;">
+                        <input type="radio" id="type_mcq" name="type" value="MCQ" checked style="display: none;">
+                        <label for="type_mcq" class="tab-label" onclick="setType('MCQ')">MCQ</label>
+                        
+                        <input type="radio" id="type_tf" name="type" value="TF" style="display: none;">
+                        <label for="type_tf" class="tab-label" onclick="setType('TF')">True/False</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Question Text</label>
+                    <textarea name="content" class="form-control" rows="4" placeholder="What is the capital of..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Points Worth</label>
+                    <input type="number" name="marks" class="form-control" value="1" min="1" required>
+                </div>
+
+                <!-- MCQ Options -->
+                <div id="mcq_fields" class="fade-in">
+                    <div class="form-group">
+                        <label class="form-label">Choice Options</label>
+                        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <span style="font-weight: 800; color: var(--text-muted);">A</span>
+                                <input type="text" name="option_a" class="form-control" placeholder="Option A Text" required>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <span style="font-weight: 800; color: var(--text-muted);">B</span>
+                                <input type="text" name="option_b" class="form-control" placeholder="Option B Text" required>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <span style="font-weight: 800; color: var(--text-muted);">C</span>
+                                <input type="text" name="option_c" class="form-control" placeholder="Option C Text" required>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <span style="font-weight: 800; color: var(--text-muted);">D</span>
+                                <input type="text" name="option_d" class="form-control" placeholder="Option D Text" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Mark as Correct</label>
+                        <select name="correct_option" class="form-control">
+                            <option value="A">Choice A</option>
+                            <option value="B">Choice B</option>
+                            <option value="C">Choice C</option>
+                            <option value="D">Choice D</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- TF Options -->
+                <div id="tf_fields" style="display: none;" class="fade-in">
+                    <div class="form-group">
+                        <label class="form-label">Set Correct Answer</label>
+                        <select name="correct_tf" class="form-control">
+                            <option value="True">Statement is True</option>
+                            <option value="False">Statement is False</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100" style="margin-top: 2rem; padding: 1.25rem;">
+                    <i class="fa-solid fa-plus-circle"></i> Append to Exam
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+    .tab-label {
+        display: block;
+        padding: 0.75rem;
+        text-align: center;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        transition: 0.2s;
+    }
+    
+    input[type="radio"]:checked + .tab-label {
+        background: #fff;
+        color: var(--primary);
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    
+    .btn-delete:hover {
+        opacity: 1 !important;
+        transform: scale(1.2);
+    }
+</style>
+<script>
+    function setType(type) {
+        const mcq = document.getElementById('mcq_fields');
+        const tf = document.getElementById('tf_fields');
+        const optInputs = mcq.querySelectorAll('input');
+        
+        if (type === 'MCQ') {
+            mcq.style.display = 'block';
+            tf.style.display = 'none';
+            optInputs.forEach(i => i.required = true);
+        } else {
+            mcq.style.display = 'none';
+            tf.style.display = 'block';
+            optInputs.forEach(i => i.required = false);
+        }
+    }
+</script>
+{% endblock %}

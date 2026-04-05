@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taking Exam</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="static/css/style.css">
+    <style>
+        .timer-box {
+            position: sticky;
+            top: 80px;
+            background: var(--card-light);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            border: 2px solid var(--primary);
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-align: center;
+            z-index: 10;
+            color: var(--primary);
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .question-card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-light);
+        }
+
+        .radio-label {
+            display: block;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .radio-label:hover {
+            background-color: #F9FAFB;
+            border-color: var(--primary);
+        }
+
+        input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+        }
+
+        .radio-content {
+            display: flex;
+            align-items: center;
+        }
+
+        .radio-content::before {
+            content: '';
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--border-light);
+            border-radius: 50%;
+            margin-right: 10px;
+            transition: all 0.2s;
+        }
+
+        input[type="radio"]:checked+.radio-content::before {
+            border-color: var(--primary);
+            background: var(--primary);
+            box-shadow: inset 0 0 0 4px white;
+        }
+
+        input[type="radio"]:checked+.radio-content {
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .radio-label:has(input[type="radio"]:checked) {
+            background-color: #EEF2FF;
+            border-color: var(--primary);
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            100% {
+                transform: scale(1.05);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand"><i class="fa-solid fa-graduation-cap"></i> EvalSys</a>
+        <div class="nav-links">
+            <span id="user-greeting" style="font-weight: 600; margin-right: 15px; color: var(--text-muted);"></span>
+        </div>
+    </nav>
+
+    <div class="container fade-in">
+        <div class="dashboard-header" style="margin-bottom: 1rem;">
+            <div>
+                <h1 id="exam-title" style="font-size: 2rem; color: var(--text-light);">Loading...</h1>
+                <p style="color: var(--text-muted);">Please answer all questions. The exam will auto-submit when the
+                    timer ends.</p>
+            </div>
+        </div>
+
+        <div class="row" style="display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start;">
+            <div style="flex: 1; min-width: 300px;">
+                <form id="examForm">
+                    <div id="questions-container"></div>
+                    <button type="submit" class="btn btn-primary w-100"
+                        style="padding: 1rem; font-size: 1.1rem; margin-top: 1rem;">Submit Exam</button>
+                </form>
+            </div>
+
+            <div style="width: 250px; flex-shrink: 0;">
+                <div class="timer-box" id="timer-box">
+                    <i class="fa-regular fa-clock"></i> <span id="timer">Loading...</span>
+                </div>
+
+                <div class="card" style="padding: 1.5rem;">
+                    <h4 style="margin-bottom: 1rem; font-size: 1.1rem;">Exam Rules</h4>
+                    <ul
+                        style="padding-left: 1rem; color: var(--text-muted); font-size: 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; list-style-type: disc;">
+                        <li>Do not refresh the page.</li>
+                        <li>Do not leave this tab. Tab switching is monitored.</li>
+                        <li>Ensure all questions are answered before submitting.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/db.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const examId = parseInt(urlParams.get('id'));
+        let exam;
+        let currentUser;
+        let timeRemaining = 0;
+        let timerInterval;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            currentUser = Auth.requireRole(['Student']);
+            if (currentUser) {
+                document.getElementById('user-greeting').innerHTML = `<i class="fa-regular fa-user"></i> ${currentUser.username} (Student)`;
+
+                const allExams = DB.get('exams');
+                exam = allExams.find(e => e.id === examId);
+
+                if (!exam) {
+                    alert("Exam not found!");
+                    window.location.href = 'student.html';
+                    return;
+                }
+
+                // Check if already taken
+                const allResults = DB.get('results');
+                if (allResults.find(r => r.student_id === currentUser.id && r.exam_id === exam.id)) {
+                    alert("You have already taken this exam.");
+                    window.location.href = 'student.html';
+                    return;
+                }
+
+                loadExam();
+                startTimer();
+                setupMonitoring();
+            }
+        });
+
+        function loadExam() {
+            const subjects = DB.get('subjects');
+            const sName = subjects.find(s => s.id === exam.subject_id)?.name || '';
+            document.getElementById('exam-title').innerText = `${exam.title} (${sName})`;
+
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+
+            (exam.questions || []).forEach((q, index) => {
+                let optionsHtml = '';
+
+                if (q.type === 'MCQ') {
+                    for (const [key, val] of Object.entries(q.options)) {
+                        optionsHtml += `
+                        <label class="radio-label">
+                            <input type="radio" name="q_${q.id}" value="${key}" required>
+                            <span class="radio-content"><strong>${key}:</strong> &nbsp;${val}</span>
+                        </label>`;
+                    }
+                } else if (q.type === 'TF') {
+                    optionsHtml += `
+                    <label class="radio-label">
+                        <input type="radio" name="q_${q.id}" value="True" required>
+                        <span class="radio-content">True</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="q_${q.id}" value="False" required>
+                        <span class="radio-content">False</span>
+                    </label>`;
+                }
+
+                container.innerHTML += `
+                <div class="question-card">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                        <h4 style="font-size: 1.1rem; color: var(--text-light);">${index + 1}. ${q.content}</h4>
+                        <span class="badge badge-info" style="align-self: flex-start;">${q.marks} Mark(s)</span>
+                    </div>
+                    <div class="options">${optionsHtml}</div>
+                </div>`;
+            });
+        }
+
+        function startTimer() {
+            timeRemaining = exam.duration * 60;
+            const timerElement = document.getElementById('timer');
+            const timerBox = document.getElementById('timer-box');
+
+            function updateTimer() {
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    timerElement.textContent = "00:00";
+                    alert("Time is up! Submitting exam automatically.");
+                    submitExam();
+                    return;
+                }
+
+                let minutes = Math.floor(timeRemaining / 60);
+                let seconds = timeRemaining % 60;
+                timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+                if (timeRemaining <= 300) { // Less than 5 mins
+                    timerBox.style.color = 'var(--danger)';
+                    timerBox.style.borderColor = 'var(--danger)';
+                    timerBox.style.animation = 'pulse 1s infinite alternate';
+                }
+                timeRemaining--;
+            }
+
+            timerInterval = setInterval(updateTimer, 1000);
+            updateTimer();
+        }
+
+        function setupMonitoring() {
+            let warnings = 0;
+            document.addEventListener("visibilitychange", function () {
+                if (document.hidden) {
+                    warnings++;
+                    alert(`WARNING: You switched tabs! This violation has been recorded. (Warning ${warnings})`);
+                }
+            });
+        }
+
+        document.getElementById('examForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (confirm("Are you sure you want to submit your exam now? You cannot undo this.")) {
+                submitExam();
+            }
+        });
+
+        function submitExam() {
+            clearInterval(timerInterval);
+            const form = document.getElementById('examForm');
+            const formData = new FormData(form);
+
+            let score = 0;
+            let total = 0;
+
+            (exam.questions || []).forEach(q => {
+                total += parseInt(q.marks);
+                const studentAnswer = formData.get(`q_${q.id}`);
+                if (studentAnswer && studentAnswer === q.correct_answer) {
+                    score += parseInt(q.marks);
+                }
+            });
+
+            const newResult = {
+                id: Date.now(),
+                student_id: currentUser.id,
+                exam_id: exam.id,
+                score,
+                total,
+                completed_at: new Date().toISOString()
+            };
+
+            const results = DB.get('results');
+            results.push(newResult);
+            DB.set('results', results);
+
+            alert(`Exam submitted successfully! You scored ${score} out of ${total}.`);
+            window.location.href = 'student.html';
+        }
+    </script>
+</body>
+
+</html>

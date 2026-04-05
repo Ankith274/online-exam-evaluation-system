@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Teacher Dashboard | EvalFlow{% endblock %}
+
+{% block content %}
+<div class="dashboard-header fade-in">
+    <div style="display: flex; align-items: center; gap: 1.5rem;">
+        <div style="width: 72px; height: 72px; background: var(--primary); color: white; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: var(--shadow-md);">
+            <i class="fa-solid fa-chalkboard-user"></i>
+        </div>
+        <div>
+            <h1 style="font-size: 2.5rem; background: linear-gradient(135deg, var(--text-main), var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Teacher Workspace</h1>
+            <p style="color: var(--text-muted); font-weight: 500;">Craft exams, manage questions, and review student performance.</p>
+        </div>
+    </div>
+</div>
+
+<div class="stats-grid fade-in">
+    <div class="card stat-card">
+        <div class="stat-icon">
+            <i class="fa-solid fa-file-signature"></i>
+        </div>
+        <div class="stat-value">{{ exams|length }}</div>
+        <div class="stat-label">Total Exams</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-icon" style="background: hsl(150, 70%, 92%); color: var(--success);">
+            <i class="fa-solid fa-circle-question"></i>
+        </div>
+        <div class="stat-value">
+            {% set total_q = 0 %}
+            {% for exam in exams %}
+                {% set total_q = total_q + exam.questions|length %}
+            {% endfor %}
+            {{ total_q }}
+        </div>
+        <div class="stat-label">Total Questions</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-icon" style="background: hsl(200, 85%, 92%); color: var(--info);">
+            <i class="fa-solid fa-users-viewfinder"></i>
+        </div>
+        <div class="stat-value">Active</div>
+        <div class="stat-label">System Status</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2.5rem;" class="fade-in">
+    <!-- Exam List Section -->
+    <div class="card" style="padding: 0; overflow: hidden;">
+        <div style="padding: 2rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 1.25rem;"><i class="fa-solid fa-layer-group" style="margin-right: 0.75rem; color: var(--primary);"></i> Your Examinations</h3>
+            <span class="badge badge-info">{{ exams|length }} Created</span>
+        </div>
+        
+        {% if exams %}
+        <div class="table-container" style="box-shadow: none; border-radius: 0; border: none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Exam Details</th>
+                        <th>Subject</th>
+                        <th>Settings</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam in exams %}
+                    <tr>
+                        <td>
+                            <div style="display: flex; flex-direction: column;">
+                                <span style="font-weight: 700; font-size: 1.1rem; color: var(--text-main);">{{ exam.title }}</span>
+                                <span style="font-size: 0.8rem; color: var(--text-muted);">
+                                    <i class="fa-regular fa-calendar-check" style="margin-right: 4px;"></i> {{ exam.created_on.strftime('%b %d, %Y') }}
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge badge-info" style="background: var(--primary-light); color: var(--primary);">
+                                {{ exam.subject.name }}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                                <span style="font-size: 0.85rem; font-weight: 600;">
+                                    <i class="fa-regular fa-clock" style="color: var(--primary);"></i> {{ exam.duration }}m
+                                </span>
+                                <span style="font-size: 0.85rem; font-weight: 600;">
+                                    <i class="fa-regular fa-star" style="color: var(--warning);"></i> {{ exam.total_marks }} pts
+                                </span>
+                            </div>
+                        </td>
+                        <td style="text-align: right;">
+                            <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+                                <a href="{{ url_for('manage_questions', exam_id=exam.id) }}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.8rem; box-shadow: none;">
+                                    <i class="fa-solid fa-list-check"></i> Manage
+                                </a>
+                                <form action="{{ url_for('delete_exam', exam_id=exam.id) }}" method="POST" onsubmit="return confirm('Delete this exam and all questions within?');">
+                                    <button type="submit" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.8rem; box-shadow: none;">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 4rem 2rem;">
+            <div style="font-size: 3rem; color: #e5e7eb; margin-bottom: 1rem;"><i class="fa-solid fa-file-circle-plus"></i></div>
+            <p style="color: var(--text-muted); font-weight: 500;">No exams created yet. Start by creating one!</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Create Exam Form Section -->
+    <div class="card" style="display: flex; flex-direction: column;">
+        <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem;"><i class="fa-solid fa-plus-circle" style="margin-right: 0.75rem; color: var(--primary);"></i> New Exam</h3>
+        
+        <form action="{{ url_for('create_exam') }}" method="POST">
+            <div class="form-group">
+                <label class="form-label">Exam Title</label>
+                <input type="text" name="title" class="form-control" placeholder="e.g. Algorithms Midterm" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Academic Subject</label>
+                <select name="subject_id" class="form-control" required style="cursor: pointer;">
+                    <option value="" disabled selected>Select Subject...</option>
+                    {% for subject in subjects %}
+                    <option value="{{ subject.id }}">{{ subject.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Duration (Minutes)</label>
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <input type="number" name="duration" class="form-control" min="5" value="60" required style="flex: 1;">
+                    <span style="font-weight: 700; color: var(--text-muted); font-size: 0.9rem;">MINS</span>
+                </div>
+            </div>
+
+            <div style="margin-top: 2rem; padding: 1.5rem; background: var(--primary-light); border-radius: var(--radius-md); margin-bottom: 1.5rem; border: 1px dashed var(--primary);">
+                <p style="font-size: 0.85rem; color: var(--primary-dark); font-weight: 600;">
+                    <i class="fa-solid fa-circle-info"></i> After creating, you'll be able to add multiple choice or true/false questions.
+                </p>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100" style="padding: 1rem;">
+                <i class="fa-solid fa-bolt"></i> Initialize Exam
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

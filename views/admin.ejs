@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <i class="fa-solid fa-graduation-cap"></i> EvalSys
+        </a>
+        <div class="nav-links">
+            <span style="font-weight: 600; margin-right: 15px; color: var(--text-muted);"><i
+                    class="fa-regular fa-user"></i>
+                <%= username %> (Admin)
+            </span>
+            <a href="/logout" class="btn btn-outline" style="padding: 0.4rem 1rem;">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container fade-in">
+        <% if (error) { %>
+            <div class="alert alert-danger">
+                <%= error %>
+            </div>
+            <% } %>
+                <% if (success) { %>
+                    <div class="alert alert-success">
+                        <%= success %>
+                    </div>
+                    <% } %>
+
+                        <div class="dashboard-header">
+                            <div>
+                                <h1 style="font-size: 2rem; color: var(--text-light);">Admin Control Panel</h1>
+                                <p style="color: var(--text-muted);">Manage users, subjects, and system settings.</p>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-grid">
+                            <div class="card stat-card">
+                                <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+                                <div class="stat-content">
+                                    <h3>
+                                        <%= studentCount %>
+                                    </h3>
+                                    <p>Total Students</p>
+                                </div>
+                            </div>
+
+                            <div class="card stat-card">
+                                <div class="stat-icon"
+                                    style="background: linear-gradient(135deg, #10B981 0%, #34D399 100%);"><i
+                                        class="fa-solid fa-chalkboard-user"></i></div>
+                                <div class="stat-content">
+                                    <h3>
+                                        <%= teacherCount %>
+                                    </h3>
+                                    <p>Total Teachers</p>
+                                </div>
+                            </div>
+
+                            <div class="card stat-card">
+                                <div class="stat-icon"
+                                    style="background: linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%);"><i
+                                        class="fa-solid fa-book"></i></div>
+                                <div class="stat-content">
+                                    <h3>
+                                        <%= subjectCount %>
+                                    </h3>
+                                    <p>Active Subjects</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-grid">
+                            <!-- Pending Approvals -->
+                            <div class="card" style="grid-column: span 2;">
+                                <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem;">Pending Registrations</h3>
+                                <% if (pendingUsers.length> 0) { %>
+                                    <div class="table-container" style="margin-top: 0;">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Username</th>
+                                                    <th>Role</th>
+                                                    <th>Registered On</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <% pendingUsers.forEach(function(u) { %>
+                                                    <tr>
+                                                        <td style="font-weight: 500;">
+                                                            <%= u.username %>
+                                                        </td>
+                                                        <td><span
+                                                                class="badge <%= u.role === 'Teacher' ? 'badge-warning' : 'badge-info' %>">
+                                                                <%= u.role %>
+                                                            </span></td>
+                                                        <td>
+                                                            <%= new Date(u.registered_on).toLocaleDateString() %>
+                                                        </td>
+                                                        <td>
+                                                            <div class="action-links">
+                                                                <form action="/admin/approve/<%= u.id %>" method="POST"
+                                                                    style="display:inline;">
+                                                                    <button type="submit" class="action-btn"
+                                                                        style="background: #10B981; color: white;">Approve</button>
+                                                                </form>
+                                                                <form action="/admin/reject/<%= u.id %>" method="POST"
+                                                                    style="display:inline;">
+                                                                    <button type="submit" class="action-btn"
+                                                                        style="background: #EF4444; color: white;">Reject</button>
+                                                                </form>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                    <% }); %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <% } else { %>
+                                        <p style="color: var(--text-muted); text-align: center; padding: 2rem 0;">No
+                                            pending approvals found.</p>
+                                        <% } %>
+                            </div>
+
+                            <!-- Subject Management -->
+                            <div class="card">
+                                <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem;">Manage Subjects</h3>
+                                <form action="/admin/subject" method="POST" style="margin-bottom: 1.5rem;">
+                                    <div class="form-group" style="margin-bottom: 0.5rem;">
+                                        <input type="text" name="name" class="form-control"
+                                            placeholder="New subject name" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-100" style="padding: 0.6rem;">Add
+                                        Subject</button>
+                                </form>
+
+                                <ul style="list-style: none; max-height: 250px; overflow-y: auto;">
+                                    <% if (subjects.length> 0) { %>
+                                        <% subjects.forEach(function(s) { %>
+                                            <li
+                                                style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--border-light);">
+                                                <span style="font-weight: 500;">
+                                                    <%= s.name %>
+                                                </span>
+                                                <form action="/admin/subject/delete/<%= s.id %>" method="POST"
+                                                    style="display:inline;">
+                                                    <button type="submit" class="action-btn"
+                                                        style="background: var(--danger); color: white; padding: 0.25rem 0.5rem;"><i
+                                                            class="fa-solid fa-trash"></i></button>
+                                                </form>
+                                            </li>
+                                            <% }); %>
+                                                <% } else { %>
+                                                    <li
+                                                        style="color: var(--text-muted); text-align: center; padding: 1rem 0;">
+                                                        No subjects added yet.</li>
+                                                    <% } %>
+                                </ul>
+                            </div>
+                        </div>
+    </div>
+</body>
+
+</html>
